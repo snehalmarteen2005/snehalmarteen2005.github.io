@@ -154,68 +154,169 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;border
 
 <script>
 (function(){
-  const t=document.getElementById('t');
-  const tick=()=>t.textContent=new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit'});tick();setInterval(tick,30000);
-  document.querySelectorAll('.card').forEach(c=>c.addEventListener('pointermove',e=>{const b=c.getBoundingClientRect();c.style.setProperty('--mx',e.clientX-b.left+'px');c.style.setProperty('--my',e.clientY-b.top+'px')}));
+  const t = document.getElementById('t');
+  const tick = () => t.textContent = new Date().toLocaleTimeString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    hour: 'numeric',
+    minute: '2-digit'
+  });
+  tick();
+  setInterval(tick, 30000);
 
-  const cv=document.getElementById('fx'),ctx=cv.getContext('2d');
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let W,H,dpr;
-  function size(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
-  size();addEventListener('resize',size);
+  document.querySelectorAll('.card').forEach(c => c.addEventListener('pointermove', e => {
+    const b = c.getBoundingClientRect();
+    c.style.setProperty('--mx', e.clientX - b.left + 'px');
+    c.style.setProperty('--my', e.clientY - b.top + 'px');
+  }));
 
-  // soft smoke sprite
-  const sp=document.createElement('canvas');sp.width=sp.height=128;
-  const sg=sp.getContext('2d'),gr=sg.createRadialGradient(64,64,0,64,64,64);
-  gr.addColorStop(0,'rgba(215,245,238,.55)');gr.addColorStop(.45,'rgba(150,215,205,.2)');gr.addColorStop(1,'rgba(150,215,205,0)');
-  sg.fillStyle=gr;sg.fillRect(0,0,128,128);
+  const cv = document.getElementById('fx'), ctx = cv.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W, H, dpr;
 
-  const P=[];for(let i=0;i<170;i++)P.push({a:Math.random()*6.283,r:.55+Math.random()*.9,s:(.05+Math.random()*.16)*(Math.random()<.5?-1:1),z:70+Math.random()*120,ph:Math.random()*10,al:.04+Math.random()*.07,ox:0,oy:0});
+  function size(){
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth;
+    H = innerHeight;
+    cv.width = W * dpr;
+    cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  size();
+  addEventListener('resize', size);
 
-  const m={x:W/2,y:H*.4,on:false}, c={x:W/2,y:H*.4}, core={x:W/2,y:H*.4}, trail=[];
-  for(let i=0;i<50;i++)trail.push({x:core.x,y:core.y});
-  addEventListener('pointermove',e=>{m.x=e.clientX;m.y=e.clientY;m.on=true;clearTimeout(m.h);m.h=setTimeout(()=>m.on=false,3000)});
+  // Soft volumetric smoke/light sprite
+  const sp = document.createElement('canvas');
+  sp.width = sp.height = 128;
+  const sg = sp.getContext('2d'), gr = sg.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(215, 245, 238, .6)');
+  gr.addColorStop(.4, 'rgba(150, 225, 212, .22)');
+  gr.addColorStop(1, 'rgba(150, 225, 212, 0)');
+  sg.fillStyle = gr;
+  sg.fillRect(0, 0, 128, 128);
 
-  const t0=performance.now();
-  function frame(now){
-    const t=(now-t0)/1000, k=reduce?1:Math.min(1,t/3.6), e=1-Math.pow(1-k,3);
-    const bx=W/2, by=Math.min(H*.42,520);
-    const tx=m.on?m.x:bx+Math.cos(t*.5)*W*.12, ty=m.on?m.y:by+Math.sin(t*.7)*H*.08;
-    core.x+=(tx-core.x)*(m.on?.09:.03);core.y+=(ty-core.y)*(m.on?.09:.03);
-    c.x=bx+(core.x-bx)*.22;c.y=by+(core.y-by)*.22;
-    trail.pop();trail.unshift({x:core.x,y:core.y});
-    const R=Math.min(W,H)*.32, fade=1-Math.min(.85,scrollY/(H*.9));
+  const P = [];
+  for(let i = 0; i < 160; i++) {
+    P.push({
+      a: Math.random() * 6.283,
+      r: .2 + Math.random() * .95,
+      s: (.08 + Math.random() * .22) * (Math.random() < .5 ? -1 : 1),
+      z: 60 + Math.random() * 110,
+      ph: Math.random() * 10,
+      al: .04 + Math.random() * .07,
+      ox: 0,
+      oy: 0
+    });
+  }
 
-    ctx.clearRect(0,0,W,H);ctx.globalCompositeOperation='lighter';
-    for(const p of P){
-      const ang=p.a+t*p.s+(1-e)*4;
-      const rr=R*p.r*(.85+.3*Math.sin(ang*3+t*.6+p.ph))*e;
-      let x=c.x+Math.cos(ang)*rr*1.2, y=c.y+Math.sin(ang)*rr*.82;
-      const dx=x-core.x+p.ox, dy=y-core.y+p.oy, d=Math.hypot(dx,dy)||1;
-      if(d<190){const f=(1-d/190)*5;p.ox+=dx/d*f;p.oy+=dy/d*f}
-      p.ox*=.96;p.oy*=.96;
-      const s=p.z*(.4+.6*e);
-      ctx.globalAlpha=Math.min(1,p.al*(.65+.35*Math.sin(t*.9+p.ph))*e*fade*4);
-      ctx.drawImage(sp,x+p.ox-s,y+p.oy-s,s*2,s*2);
-    }
-    // light ribbons trailing the cursor
-    ctx.globalAlpha=fade;
-    for(let k2=0;k2<5;k2++){
-      ctx.beginPath();
-      for(let i=0;i<50;i++){
-        const a=trail[i],b=trail[Math.min(i+1,49)];let dx=b.x-a.x,dy=b.y-a.y;const d=Math.hypot(dx,dy)||1;
-        const off=Math.sin(t*1.2+i*.14+k2)*(6+i*1.4)*(k2-2)*.3;
-        const x=a.x-dy/d*off,y=a.y+dx/d*off;i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+  // Start completely off (act = 0) so background stays pure black until cursor moves
+  const m = {x: W / 2, y: H / 2, on: false};
+  const core = {x: W / 2, y: H / 2};
+  const trail = [];
+  let act = 0;
+  let initialized = false;
+
+  for(let i = 0; i < 45; i++) trail.push({x: core.x, y: core.y});
+
+  addEventListener('pointermove', e => {
+    m.x = e.clientX;
+    m.y = e.clientY;
+    
+    // Snap position on first move so light ignites directly at cursor instead of flying in from center
+    if (!initialized) {
+      core.x = m.x;
+      core.y = m.y;
+      for (let i = 0; i < trail.length; i++) {
+        trail[i].x = m.x;
+        trail[i].y = m.y;
       }
-      ctx.strokeStyle='rgba(170,235,225,.09)';ctx.lineWidth=1;ctx.stroke();
+      initialized = true;
     }
-    // glow + core dot
-    const gg=ctx.createRadialGradient(core.x,core.y,0,core.x,core.y,120);
-    gg.addColorStop(0,'rgba(180,240,230,'+.4*e*fade+')');gg.addColorStop(1,'rgba(180,240,230,0)');
-    ctx.globalAlpha=1;ctx.fillStyle=gg;ctx.fillRect(core.x-120,core.y-120,240,240);
-    ctx.globalCompositeOperation='source-over';ctx.globalAlpha=Math.min(1,e*1.5)*Math.max(.25,fade);
-    ctx.fillStyle='#f6fffd';ctx.beginPath();ctx.arc(core.x,core.y,5*e,0,6.283);ctx.fill();
-    if(!reduce)requestAnimationFrame(frame);
+
+    m.on = true;
+    clearTimeout(m.h);
+    // Fade back to pure black 600ms after cursor stops moving
+    m.h = setTimeout(() => m.on = false, 600);
+  });
+
+  // Also extinguish light if cursor leaves the browser window
+  document.addEventListener('mouseleave', () => m.on = false);
+
+  const t0 = performance.now();
+  function frame(now){
+    const t = (now - t0) / 1000;
+
+    // Smoothly ignite when moving, smoothly extinguish to 0 when stopped
+    if (m.on) {
+      act = Math.min(1, act + 0.06);
+    } else {
+      act = Math.max(0, act - 0.025);
+    }
+
+    ctx.clearRect(0, 0, W, H);
+
+    // Only render when ignited (act > 0.001) to keep idle background 100% pitch black
+    if (act > 0.001 && !reduce) {
+      core.x += (m.x - core.x) * 0.14;
+      core.y += (m.y - core.y) * 0.14;
+      
+      trail.pop();
+      trail.unshift({x: core.x, y: core.y});
+
+      const R = Math.min(W, H) * 0.24 * (0.6 + 0.4 * act);
+
+      ctx.globalCompositeOperation = 'lighter';
+
+      // Swirling smoke wisps around cursor
+      for(const p of P){
+        const ang = p.a + t * p.s;
+        const rr = R * p.r * (0.85 + 0.3 * Math.sin(ang * 3 + t * 0.8 + p.ph));
+        let x = core.x + Math.cos(ang) * rr * 1.15;
+        let y = core.y + Math.sin(ang) * rr * 0.85;
+
+        const dx = x - core.x + p.ox, dy = y - core.y + p.oy, d = Math.hypot(dx, dy) || 1;
+        if(d < 160){
+          const f = (1 - d / 160) * 4;
+          p.ox += dx / d * f;
+          p.oy += dy / d * f;
+        }
+        p.ox *= 0.95;
+        p.oy *= 0.95;
+
+        const s = p.z * (0.5 + 0.5 * act);
+        ctx.globalAlpha = Math.min(1, p.al * (0.65 + 0.35 * Math.sin(t * 1.1 + p.ph)) * 3.8 * act);
+        ctx.drawImage(sp, x + p.ox - s, y + p.oy - s, s * 2, s * 2);
+      }
+
+      // Silk light ribbons trailing cursor movement
+      ctx.globalAlpha = act * 0.85;
+      for(let k2 = 0; k2 < 5; k2++){
+        ctx.beginPath();
+        for(let i = 0; i < trail.length; i++){
+          const a = trail[i], b = trail[Math.min(i + 1, trail.length - 1)];
+          let dx = b.x - a.x, dy = b.y - a.y;
+          const d = Math.hypot(dx, dy) || 1;
+          const off = Math.sin(t * 1.5 + i * 0.16 + k2) * (5 + i * 1.3) * (k2 - 2) * 0.3;
+          const x = a.x - dy / d * off, y = a.y + dx / d * off;
+          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
+        ctx.strokeStyle = 'rgba(170, 235, 225, 0.12)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // Soft ambient spotlight ignition at the cursor center
+      const glowRadius = 220 * act;
+      const gg = ctx.createRadialGradient(core.x, core.y, 0, core.x, core.y, glowRadius);
+      gg.addColorStop(0, `rgba(185, 245, 235, ${0.32 * act})`);
+      gg.addColorStop(0.45, `rgba(150, 225, 212, ${0.12 * act})`);
+      gg.addColorStop(1, 'rgba(150, 225, 212, 0)');
+      
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = gg;
+      ctx.fillRect(core.x - glowRadius, core.y - glowRadius, glowRadius * 2, glowRadius * 2);
+    }
+
+    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 })();
